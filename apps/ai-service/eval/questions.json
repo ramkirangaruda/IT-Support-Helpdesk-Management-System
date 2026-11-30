@@ -1,0 +1,144 @@
+{
+  "answerable": [
+    {
+      "question": "my vpn connects but drops every few minutes",
+      "expected_article": "vpn-drops"
+    },
+    {
+      "question": "remote connection keeps cutting out while I work from home",
+      "expected_article": "vpn-drops"
+    },
+    {
+      "question": "should I reinstall the vpn client",
+      "expected_article": "vpn-drops"
+    },
+    {
+      "question": "I forgot my password how do I get back in",
+      "expected_article": "password-reset"
+    },
+    {
+      "question": "account locked after typing the wrong password too many times",
+      "expected_article": "password-reset"
+    },
+    {
+      "question": "what are the password length rules",
+      "expected_article": "password-reset"
+    },
+    {
+      "question": "the printer on my floor says offline",
+      "expected_article": "printer-offline"
+    },
+    {
+      "question": "paper is jammed in the printer what do I do",
+      "expected_article": "printer-offline"
+    },
+    {
+      "question": "my print jobs are stuck in the queue",
+      "expected_article": "printer-offline"
+    },
+    {
+      "question": "outlook says updating and no new emails come in",
+      "expected_article": "outlook-sync"
+    },
+    {
+      "question": "email stuck working offline",
+      "expected_article": "outlook-sync"
+    },
+    {
+      "question": "mailbox is huge and outlook is slow to sync",
+      "expected_article": "outlook-sync"
+    },
+    {
+      "question": "how do I connect a visitor to the wifi",
+      "expected_article": "wifi-office"
+    },
+    {
+      "question": "laptop keeps asking for wifi password after I changed it",
+      "expected_article": "wifi-office"
+    },
+    {
+      "question": "can I plug my own router into the wall socket",
+      "expected_article": "wifi-office"
+    },
+    {
+      "question": "how do I ask for a new laptop",
+      "expected_article": "new-laptop-request"
+    },
+    {
+      "question": "how often are laptops replaced",
+      "expected_article": "new-laptop-request"
+    },
+    {
+      "question": "who approves a request for a monitor or headset",
+      "expected_article": "new-laptop-request"
+    },
+    {
+      "question": "how do I set up the authenticator app",
+      "expected_article": "mfa-setup"
+    },
+    {
+      "question": "I got a new phone and can't approve sign-in codes",
+      "expected_article": "mfa-setup"
+    },
+    {
+      "question": "people can't hear me on teams calls",
+      "expected_article": "teams-audio"
+    },
+    {
+      "question": "bluetooth headset not working as microphone in meetings",
+      "expected_article": "teams-audio"
+    },
+    {
+      "question": "how do I install an application on my work laptop",
+      "expected_article": "software-install"
+    },
+    {
+      "question": "I need admin rights to install a program",
+      "expected_article": "software-install"
+    },
+    {
+      "question": "my computer is very slow lately",
+      "expected_article": "slow-laptop"
+    },
+    {
+      "question": "disk almost full and windows is crawling",
+      "expected_article": "slow-laptop"
+    },
+    {
+      "question": "access denied when opening a team folder",
+      "expected_article": "shared-drive"
+    },
+    {
+      "question": "mapped network drive has a red x",
+      "expected_article": "shared-drive"
+    },
+    {
+      "question": "I left my work laptop in a taxi",
+      "expected_article": "lost-device"
+    },
+    {
+      "question": "phone with company email was stolen what now",
+      "expected_article": "lost-device"
+    }
+  ],
+  "unanswerable": [
+    {
+      "question": "what is the company holiday policy for next year"
+    },
+    {
+      "question": "how do I submit an expense claim for travel"
+    },
+    {
+      "question": "where can I find the cafeteria menu"
+    },
+    {
+      "question": "how do I book a meeting room in the Mumbai office"
+    },
+    {
+      "question": "what is the capital of France"
+    },
+    {
+      "question": "can you recommend a good pizza place nearby"
+    }
+  ]
+}

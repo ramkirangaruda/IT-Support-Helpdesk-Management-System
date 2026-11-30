@@ -1,0 +1,144 @@
+{
+  "articles": [
+    {
+      "id": "vpn-drops",
+      "title": "VPN keeps disconnecting",
+      "category": "Network",
+      "tags": [
+        "vpn",
+        "remote",
+        "connection"
+      ],
+      "body": "If the company VPN connects but drops every few minutes, first check that you are on a stable connection. Quit the VPN client completely, then reopen it and sign in again.\n\nIf the problem continues, uninstall the VPN client from Apps & Features, restart the laptop and install the latest client from the Software Centre. Do not use the version from your Downloads folder, it is usually outdated.\n\nOn home Wi-Fi, switch to the 5 GHz band or use a cable. Disable any third party firewall while testing. If drops still happen, raise a ticket and include the time of the last disconnect."
+    },
+    {
+      "id": "password-reset",
+      "title": "Reset your domain password",
+      "category": "Access & Accounts",
+      "tags": [
+        "password",
+        "login",
+        "locked"
+      ],
+      "body": "You can reset a forgotten password yourself at the self-service portal. Open the portal, choose Forgot password, verify with the code sent to your registered mobile number and set a new password.\n\nPasswords must be at least 12 characters and include a number and a symbol. You cannot reuse your last five passwords.\n\nAfter five wrong attempts your account is locked for 30 minutes. If you need it unlocked sooner, contact the IT service desk with your employee ID."
+    },
+    {
+      "id": "printer-offline",
+      "title": "Printer shows offline or will not print",
+      "category": "Hardware",
+      "tags": [
+        "printer",
+        "print",
+        "offline"
+      ],
+      "body": "When a printer shows as Offline, first check that the printer is powered on and connected to the office network (the network light should be steady).\n\nOn your laptop open Settings, Printers & scanners, select the printer and choose Remove, then add it again using the printer name shown on the label on its front panel, for example PRN-3F-02.\n\nIf jobs are stuck in the queue, open the queue, cancel all documents and restart the Print Spooler service. Paper jams: open the rear door, pull the paper out gently in the direction of travel and never use force."
+    },
+    {
+      "id": "outlook-sync",
+      "title": "Outlook not syncing or stuck on Updating",
+      "category": "Email & Communication",
+      "tags": [
+        "outlook",
+        "email",
+        "sync",
+        "mailbox"
+      ],
+      "body": "If Outlook is stuck on 'Updating' or new mail does not appear, check the bottom bar for 'Working Offline' and turn it off under the Send/Receive tab.\n\nNext, close Outlook and start it in safe mode by holding Ctrl while opening it. If mail loads in safe mode, disable add-ins one by one under File, Options, Add-ins.\n\nAs a last step, create a new Outlook profile from Control Panel, Mail, Show Profiles, Add. Your mailbox stays on the server so no mail is lost. A very large mailbox (over 45 GB) also slows syncing; archive old mail to a PST file."
+    },
+    {
+      "id": "wifi-office",
+      "title": "Connecting to office Wi-Fi",
+      "category": "Network",
+      "tags": [
+        "wifi",
+        "wireless",
+        "guest"
+      ],
+      "body": "Staff devices connect to the network named ZILLA-CORP using your domain username and password. Guests use ZILLA-GUEST, which shows a voucher page; ask reception for a daily voucher.\n\nIf your laptop keeps asking for credentials, forget the network and reconnect. After a password change you must update the saved Wi-Fi password too, otherwise your account may be locked by repeated failures.\n\nPersonal phones may use ZILLA-GUEST only. Do not connect personal routers or access points to office wall ports."
+    },
+    {
+      "id": "new-laptop-request",
+      "title": "Requesting a new laptop or device",
+      "category": "Hardware",
+      "tags": [
+        "laptop",
+        "device",
+        "request",
+        "procurement"
+      ],
+      "body": "New equipment is requested through the Devices section of the portal. Choose Request device, select the type and give a business justification of at least a sentence.\n\nYour manager approves the request first. If the item is not in stock, Finance approves a purchase. You will get a notification at every step.\n\nStandard laptops are refreshed every four years. Faulty devices under warranty are replaced through a ticket, not a new request. Each employee may hold up to two active devices."
+    },
+    {
+      "id": "mfa-setup",
+      "title": "Setting up multi-factor authentication",
+      "category": "Access & Accounts",
+      "tags": [
+        "mfa",
+        "authenticator",
+        "2fa",
+        "phone"
+      ],
+      "body": "Multi-factor authentication is required for email and the VPN. Install the Microsoft Authenticator app, sign in at the security info page and choose Add method, then scan the QR code.\n\nIf you get a new phone, do not delete the old app first. Add the new device while the old one still works. If you already lost access, the service desk can reset your method after verifying your identity with your manager.\n\nBackup codes can be generated once and should be stored in the company password manager."
+    },
+    {
+      "id": "teams-audio",
+      "title": "No sound or microphone in Teams meetings",
+      "category": "Software",
+      "tags": [
+        "teams",
+        "audio",
+        "microphone",
+        "meeting"
+      ],
+      "body": "If other people cannot hear you in Teams, open Settings, Devices and check the microphone selected under Audio devices. Run the test call to confirm the level moves.\n\nOn Windows, open Settings, Privacy, Microphone and make sure access is allowed for desktop apps. Close other apps that may use the microphone such as browsers with a call open.\n\nFor Bluetooth headsets, remove and re-pair the headset, then pick it again in Teams. If the speaker works but the mic does not, the headset may be in stereo mode; switch it to headset mode in Sound settings."
+    },
+    {
+      "id": "software-install",
+      "title": "Installing approved software",
+      "category": "Software",
+      "tags": [
+        "software",
+        "install",
+        "software centre",
+        "admin rights"
+      ],
+      "body": "Approved applications are installed from the Software Centre on your laptop; no admin rights are needed. Search for the application and select Install.\n\nIf the application you need is not listed, raise a software request ticket with the product name, version and the business reason. Licensing and security review take about five working days.\n\nNever install software from unofficial sites. Local administrator rights are only granted for developers with manager approval and expire after 90 days."
+    },
+    {
+      "id": "slow-laptop",
+      "title": "Laptop running slowly",
+      "category": "Hardware",
+      "tags": [
+        "slow",
+        "performance",
+        "laptop",
+        "disk"
+      ],
+      "body": "Restart the laptop at least once a week. Many slow-downs come from a pending update that needs a restart.\n\nOpen Task Manager and sort by CPU or Memory to find a process using more than 80 percent for long periods; close it or report it. Check free disk space: under 10 percent free makes Windows very slow. Use Storage Sense to clear temporary files and empty the Downloads folder.\n\nIf the laptop is more than four years old and still slow after this, raise a ticket so a technician can check the disk health."
+    },
+    {
+      "id": "shared-drive",
+      "title": "Cannot access a shared drive or folder",
+      "category": "Access & Accounts",
+      "tags": [
+        "shared drive",
+        "permissions",
+        "network drive",
+        "folder"
+      ],
+      "body": "If you see 'Access denied' on a shared folder, you need to be added to its security group. Ask the folder owner, not IT, to approve; then raise an access request ticket naming the folder path and the owner.\n\nIf a mapped drive shows a red cross, you may be off the office network. Connect to the VPN and reopen File Explorer. Drives are re-mapped at every login, so signing out and in again also helps.\n\nAccess requests are normally completed within one working day after the owner's approval."
+    },
+    {
+      "id": "lost-device",
+      "title": "Lost or stolen laptop or phone",
+      "category": "Hardware",
+      "tags": [
+        "lost",
+        "stolen",
+        "security",
+        "device"
+      ],
+      "body": "Report a lost or stolen company device immediately, even outside office hours, by calling the security hotline and then raising a CRITICAL ticket. Do not wait to look for it.\n\nIT will lock the device remotely, revoke your sessions and, if needed, wipe it. All company laptops use full disk encryption, so a missing laptop is a low data risk once reported.\n\nFor police reports, keep the reference number and attach it to the ticket. A replacement is arranged by your manager through a device request."
+    }
+  ]
+}
