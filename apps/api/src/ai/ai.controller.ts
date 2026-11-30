@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, ServiceUnavailableException } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '@prisma/client';
 import { AiAdapterService } from './ai-adapter.service';
 import { ClassifyDto } from './dto/classify.dto';
 import { ChatDto } from './dto/chat.dto';
 import { AgentAssistDto } from './dto/agent-assist.dto';
+import { KbSearchDto } from './dto/kb-search.dto';
 
 const AGENT_ROLES = [
   RoleName.AGENT,
@@ -31,6 +32,20 @@ export class AiController {
       message:    dto.message,
       history:    dto.history,
     });
+  }
+
+  /**
+   * Relevance-filtered semantic KB search for any authenticated user. Used by the MCP
+   * server's search_kb tool. KB articles are company-wide knowledge, so no per-row RBAC.
+   * Returns 503 when the AI service is down (callers decide how to degrade).
+   */
+  @Post('kb-search')
+  async kbSearch(@Body() dto: KbSearchDto) {
+    try {
+      return await this.ai.searchKb(dto.query, dto.k ?? 3);
+    } catch {
+      throw new ServiceUnavailableException('Knowledge-base search is temporarily unavailable');
+    }
   }
 
   /** Agents and above only */

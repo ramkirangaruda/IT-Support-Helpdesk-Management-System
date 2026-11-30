@@ -1,0 +1,25 @@
+{
+  "name": "@ticketzilla/mcp",
+  "version": "1.0.0",
+  "description": "TicketZilla MCP server: exposes ticket and KB tools to MCP clients, acting as the logged-in user",
+  "private": true,
+  "type": "module",
+  "bin": { "ticketzilla-mcp": "dist/index.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "start:stdio": "node dist/index.js stdio",
+    "start:http": "node dist/index.js http",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "typescript": "^5.4.3",
+    "vitest": "^2.1.8"
+  },
+  "engines": { "node": ">=20" }
+}
