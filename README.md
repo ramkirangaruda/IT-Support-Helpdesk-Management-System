@@ -40,6 +40,9 @@ npm run dev --workspace=apps/web
 cd apps/ai-service
 pip install -r requirements.txt
 python main.py
+
+# 8. (Optional) MCP server — see apps/mcp/README.md
+cd apps/mcp && npm install && npm run build
 ```
 
 ## Seed User Credentials
@@ -85,13 +88,50 @@ Three-tier monorepo: React 18 + TypeScript frontend (Vite) → NestJS REST API (
 > **Ports:** the API runs on **3007** and the AI service on **8001** (3000/8000 are reserved on the
 > reference dev machine). Start the API with `PORT=3007` set; Vite proxies `/api` → `:3007`.
 >
-> **Notifications are in-app only** (Notification model + admin log + sidebar bell). Gmail/email
-> sending was removed by product decision — there are no email/SMTP/Gmail env vars to configure.
+> **Notifications:** in-app records (bell + admin log) are always created, and SMTP email is sent
+> in addition via BullMQ when `SMTP_HOST` is set (otherwise emails are console-logged). See the
+> `SMTP_*` variables in `.env.example`.
+
+## AI features
+
+All AI runs in `apps/ai-service` and is only ever called by the API (never the browser).
+
+**Support chat agent.** The chat drawer is backed by a tool-calling agent. The model decides
+when to search the KB, ask a clarifying question, look up your tickets or propose a ticket /
+device request. It never acts on its own authority: the **API executes every tool as the
+logged-in user** (RBAC applies), caps a message at 6 tool calls, audit-logs each call
+(`AuditLog.entity = ChatAgent`) and only creates tickets / device requests after the user presses
+**Confirm**. The ticket ID shown to the user always comes from the database; ticket numbers the
+model writes are stripped. If the AI service or `LLM_API_KEY` is missing the chat falls back to the
+classic path; `CHAT_AGENT_ENABLED=false` forces the classic path.
+
+**Knowledge base retrieval (RAG).** Published KB articles are chunked (`KB_CHUNK_SIZE` /
+`KB_CHUNK_OVERLAP`), embedded and stored in ChromaDB, synced from Postgres at start-up, every
+10 minutes and on publish/update/archive. Archived/unpublished articles are removed from the index.
+Answers cite their articles (`[KB1]` + a *Sources* list). If nothing scores above
+`KB_MIN_RELEVANCE` the bot says it has no documented answer instead of guessing.
+
+- Embeddings: `EMBEDDING_PROVIDER` (`default` = Chroma's bundled ONNX all-MiniLM-L6-v2, `openai`,
+  `sentence-transformers`) and `EMBEDDING_MODEL`. The collection name includes the model, so
+  changing it re-indexes into a new collection automatically (the old one is simply unused).
+- **API ↔ AI service secret:** set the same random `AI_SERVICE_TOKEN` on both. The AI service
+  rejects internal endpoints without the `X-Internal-Token` header (`/health` stays public).
+  `docker-compose.prod.yml` refuses to start without it.
+
+**Measuring retrieval.** `python apps/ai-service/eval/eval_rag.py` runs 30 answerable and 6
+unanswerable questions against a fixture KB and prints hit@1 / hit@3 / MRR, how many unanswerable
+questions are rejected, and a threshold sweep for tuning `KB_MIN_RELEVANCE`. Use
+`--source db` to evaluate your real published KB. Unit tests: `cd apps/ai-service && pip install -r
+requirements-dev.txt && python -m pytest`.
+
+**MCP server.** `apps/mcp` exposes search_kb, get_ticket, list_my_tickets and (with explicit
+two-step confirmation) create_ticket / add_comment to MCP clients over stdio or streamable HTTP,
+acting as the signed-in user. See `apps/mcp/README.md`.
 
 ## Production Deployment
 
 1. Set `NODE_ENV=production` — disables `/api/auth/dev-login` and dev-admin endpoints
-2. Set `JWT_SECRET`, `LLM_API_KEY`, `FRONTEND_URL`, `OIDC_*` in environment
+2. Set `JWT_SECRET`, `LLM_API_KEY`, `AI_SERVICE_TOKEN`, `FRONTEND_URL`, `OIDC_*` in environment
 3. `npm run build --workspace=apps/api && node apps/api/dist/main.js`
 4. `npm run build --workspace=apps/web` — serve `dist/` with nginx or CloudFront
 5. Wire OIDC: `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`
@@ -106,8 +146,8 @@ api service.
 1. **Create the first real admin.** Log in as `sysadmin` (seeded), then create/approve your first
    real `IT_ADMIN` account via `/admin/pending-users`. Don't rely on the seed/test accounts in prod.
 2. **Publish KB articles before launch.** Add at least 3–5 articles covering common IT issues
-   (`/kb` → Manage Articles → publish). The AI chat only deflects against **published** articles —
-   with an empty KB every chat becomes a ticket.
+   (`/kb` → Manage Articles → publish). The AI chat only answers from **published** articles —
+   with an empty KB the bot will say it has no documented answer and offer a ticket.
 3. **Tune `SystemConfig`** to your org if the defaults don't fit:
    - `REOPEN_WINDOW_DAYS` (default **7**) — how long a closed ticket can be reopened.
    - `MAX_DEVICES_PER_EMPLOYEE` (default **2**) — device-limit reminder threshold.
@@ -121,8 +161,8 @@ api service.
   updates): `lodash` via `@bull-board` (the admin-only queue UI), `multer` via
   `@nestjs/platform-express` (no file-upload routes are exposed), and `picomatch` via the Vite
   build toolchain (not shipped in the runtime bundle). Fixes require breaking major upgrades.
-- **File attachments are not wired to storage.** The ticket/procurement attachment UI exists, but
-  the storage backend (MinIO/S3) is not configured — uploads won't persist until it is.
+- **File attachments use local filesystem storage** (`/uploads`, a Docker volume in prod), not
+  MinIO/S3 yet. The storage key format is S3-compatible for a later migration.
 - **`ApprovalStep` uses a polymorphic parent reference** (`parentType`/`parentId`), not a real FK,
   so its rows aren't cascade-deleted. PurchaseRequests are never hard-deleted today; if that
   changes, clean up approval steps in application code or refactor the table to real FKs.

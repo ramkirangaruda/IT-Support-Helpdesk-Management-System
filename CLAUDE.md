@@ -499,3 +499,23 @@ SMTP_FROM_NAME=TicketZilla
 6. Set NODE_ENV=production — disables dev-login and dev-admin trigger endpoints
 7. Set FRONTEND_URL to the public domain (used in email links and CORS)
 8. Mount a host volume at /backups for the pg-backup service (docker-compose.prod.yml)
+
+## AI agent, RAG fixes and MCP server (2026-11-30)
+- **Chat agent:** `apps/api/src/chat/chat-agent.service.ts` runs a tool loop against
+  `POST /agent/step` on the AI service. The AI service only decides; the API executes tools
+  (search_kb, get_my_tickets, check_ticket_status, create_ticket, request_device) **as the
+  logged-in user**. Writes are only staged (`ChatSession.pendingAction`, migration
+  `20261130000000_chat_pending_action`) and executed by `POST /chat/sessions/:id/actions/:actionId`
+  after the user confirms. Max 6 tool calls / 5 rounds per message. Every tool call →
+  `AuditLog` (`entity=ChatAgent`). Real ticket IDs come from the DB; model-written `INC-…` IDs are
+  stripped. `CHAT_AGENT_ENABLED=false` or an unavailable AI service → classic regex chat path.
+- **RAG:** `apps/ai-service/rag.py` — chunking (article id in metadata), full-reconcile sync that
+  deletes archived/unpublished articles, `KB_MIN_RELEVANCE` guard, `[KBn]` citations, explicit
+  `EMBEDDING_PROVIDER`/`EMBEDDING_MODEL` (collection name includes the model). KB archive now
+  triggers a sync. Scores are cosine similarity (1 − distance), not the old 1 − d/2.
+- **AI service auth:** `X-Internal-Token` = `AI_SERVICE_TOKEN` on every endpoint except `/` and
+  `/health`; required in `docker-compose.prod.yml`.
+- **Eval:** `apps/ai-service/eval/` (fixture KB + 36 questions + `eval_rag.py`).
+- **MCP:** `apps/mcp` (standalone package, not an npm workspace). Token pass-through, two-step
+  confirmation for writes, audit via `POST /api/audit/mcp-calls` (`entity=McpTool`).
+  MCP-created tickets use `source=CHAT` (no MCP value in the `TicketSource` enum).
