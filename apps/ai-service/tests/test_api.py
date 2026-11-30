@@ -35,6 +35,15 @@ def test_internal_endpoints_require_token(client):
     assert ok.json()["results"] == []
 
 
+def test_agent_step_503_without_llm_key(client):
+    r = client.post(
+        "/agent/step",
+        json={"session_id": "s", "messages": [{"role": "user", "content": "hi"}]},
+        headers={"X-Internal-Token": "s3cret"},
+    )
+    assert r.status_code == 503
+
+
 def test_legacy_chat_without_llm_key_falls_back(client):
     r = client.post(
         "/chat",

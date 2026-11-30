@@ -76,6 +76,34 @@ export interface KBSearchResponse {
   min_relevance: number;
 }
 
+// ── Tool-calling agent (POST /agent/step) ──────────────────────────────────
+
+export interface AgentToolCall {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export interface AgentMessage {
+  role: 'user' | 'assistant' | 'tool';
+  content: string;
+  tool_calls?: AgentToolCall[];
+  tool_call_id?: string;
+}
+
+export interface AgentStepRequest {
+  session_id: string;
+  messages: AgentMessage[];
+  user: { name?: string | null; roles: string[] };
+  allow_tools: boolean;
+}
+
+export interface AgentStepResponse {
+  type: 'final' | 'tool_calls';
+  reply: string;
+  tool_calls: AgentToolCall[];
+}
+
 // Fallback responses returned when the AI service is unreachable
 
 export const CLASSIFY_FALLBACK: ClassifyResponse = {

@@ -4,11 +4,13 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { ChatRole, Priority, TicketSource } from '@prisma/client';
+import { ChatRole, Prisma, Priority, TicketSource } from '@prisma/client';
 import { AiAdapterService } from '../ai/ai-adapter.service';
 import { AuthenticatedUser } from '../auth/auth.types';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TicketsService } from '../tickets/tickets.service';
+import { AgentUnavailableError, ChatAgentService, PendingAction } from './chat-agent.service';
 import { SendMessageDto } from './dto/send-message.dto';
 
 // Regex to detect confirmation words in the user message
@@ -34,6 +36,8 @@ export class ChatService {
     private readonly prisma: PrismaService,
     private readonly ai: AiAdapterService,
     private readonly ticketsService: TicketsService,
+    private readonly agent: ChatAgentService,
+    private readonly audit: AuditService,
   ) {}
 
   // ── Create session ────────────────────────────────────────────────────────
@@ -74,6 +78,107 @@ export class ChatService {
       data: { sessionId, role: ChatRole.USER, content: dto.content },
     });
 
+    // A new message supersedes any proposal still waiting for confirmation.
+    const dropped = await this.discardPending(sessionId, actor, 'superseded');
+
+    // 3a. Tool-calling agent (default). Falls back to the classic path if the AI service
+    //     is down or has no LLM key, so the chat keeps working either way.
+    if (this.agent.enabled) {
+      try {
+        const result = await this.agent.run(
+          sessionId,
+          priorMessages.map(m => ({
+            role: m.role === ChatRole.USER ? ('user' as const) : ('assistant' as const),
+            content: m.content,
+          })),
+          dto.content,
+          actor,
+        );
+        if (result.pendingAction) {
+          await this.prisma.chatSession.update({
+            where: { id: sessionId },
+            data: { pendingAction: result.pendingAction as unknown as Prisma.InputJsonValue },
+          });
+        }
+        const assistantMsg = await this.saveAssistant(sessionId, result.reply);
+        return {
+          message: assistantMsg,
+          deflected: false,
+          ticketId: null as string | null,
+          kbArticles: result.kbArticles,
+          sources: result.sources,
+          pendingAction: result.pendingAction ? this.publicAction(result.pendingAction) : null,
+          cancelledAction: dropped,
+        };
+      } catch (err) {
+        if (!(err instanceof AgentUnavailableError)) throw err;
+        this.logger.warn(`Agent unavailable (${err.message}) — using classic chat path`);
+      }
+    }
+
+    // 3b. Classic path (CHAT_AGENT_ENABLED=false, or agent unavailable)
+    const legacy = await this.sendLegacy(session, sessionId, dto, priorMessages, actor);
+    return { ...legacy, sources: [], pendingAction: null, cancelledAction: dropped };
+  }
+
+  // ── Confirm / cancel an action proposed by the agent ──────────────────────
+
+  async resolveAction(
+    sessionId: string,
+    actionId: string,
+    approve: boolean,
+    actor: AuthenticatedUser,
+  ) {
+    const session = await this.assertSession(sessionId, actor);
+    const action = await this.loadPending(sessionId);
+    if (!action || action.id !== actionId) {
+      throw new NotFoundException('That action is no longer pending');
+    }
+
+    // Claim it atomically so a double-click can't create two tickets.
+    const claimed = await this.prisma.chatSession.updateMany({
+      where: { id: sessionId, pendingAction: { path: ['id'], equals: actionId } },
+      data: { pendingAction: Prisma.DbNull },
+    });
+    if (claimed.count !== 1) throw new NotFoundException('That action is no longer pending');
+
+    if (!approve) {
+      await this.audit.log({
+        actorId: actor.id, entity: 'ChatAgent', entityId: sessionId, action: 'ACTION_CANCELLED',
+        after: { actionId, type: action.type },
+      });
+      const msg = await this.saveAssistant(sessionId, 'No problem, I haven\'t created anything. Let me know if you need anything else.');
+      return { message: msg, ticketId: null, deviceRequestId: null };
+    }
+
+    try {
+      const out = await this.agent.executePending(action, sessionId, session.ticketId !== null, actor);
+      // The confirmation text is built here from the real IDs, never from model output.
+      const text = out.ticketId
+        ? `✓ Ticket ${out.ticketId} has been created. You can track it here: ${FRONTEND_URL}/tickets/${out.ticketId}`
+        : `✓ Your device request has been submitted for approval (reference ${out.deviceRequestId}). You can follow it under My Devices.`;
+      const msg = await this.saveAssistant(sessionId, text);
+      return { message: msg, ticketId: out.ticketId ?? null, deviceRequestId: out.deviceRequestId ?? null };
+    } catch (err) {
+      this.logger.error(`Confirmed action failed: ${(err as Error).message}`);
+      await this.audit.log({
+        actorId: actor.id, entity: 'ChatAgent', entityId: sessionId, action: 'ACTION_FAILED',
+        after: { actionId, type: action.type, error: (err as Error).message },
+      });
+      const msg = await this.saveAssistant(sessionId, "Sorry, I couldn't complete that. Nothing was created, so please try again or use the form in the portal.");
+      return { message: msg, ticketId: null, deviceRequestId: null };
+    }
+  }
+
+  // ── Classic regex-driven path (kept behind CHAT_AGENT_ENABLED=false) ──────
+
+  private async sendLegacy(
+    session: { id: string; userId: string; ticketId: string | null },
+    sessionId: string,
+    dto: SendMessageDto,
+    priorMessages: { role: ChatRole; content: string }[],
+    actor: AuthenticatedUser,
+  ) {
     // 3. Call AI service with history + current message
     const aiHistory = priorMessages.map(m => ({
       role:    m.role === ChatRole.USER ? 'user' as const : 'assistant' as const,
@@ -138,6 +243,37 @@ export class ChatService {
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  private async saveAssistant(sessionId: string, content: string) {
+    return this.prisma.chatMessage.create({
+      data: { sessionId, role: ChatRole.ASSISTANT, content },
+      select: { id: true, role: true, content: true, createdAt: true },
+    });
+  }
+
+  private async loadPending(sessionId: string): Promise<PendingAction | null> {
+    const row = await this.prisma.chatSession.findUnique({
+      where: { id: sessionId },
+      select: { pendingAction: true },
+    });
+    return (row?.pendingAction as unknown as PendingAction | null) ?? null;
+  }
+
+  /** What the browser sees of a pending action (enough to render a confirm card). */
+  private publicAction(a: PendingAction) {
+    return { id: a.id, type: a.type, details: a.args };
+  }
+
+  private async discardPending(sessionId: string, actor: AuthenticatedUser, reason: string): Promise<string | null> {
+    const pending = await this.loadPending(sessionId);
+    if (!pending) return null;
+    await this.prisma.chatSession.update({ where: { id: sessionId }, data: { pendingAction: Prisma.DbNull } });
+    await this.audit.log({
+      actorId: actor.id, entity: 'ChatAgent', entityId: sessionId, action: 'ACTION_CANCELLED',
+      after: { actionId: pending.id, type: pending.type, reason },
+    });
+    return pending.id;
+  }
 
   private async assertSession(sessionId: string, actor: AuthenticatedUser) {
     const session = await this.prisma.chatSession.findUnique({

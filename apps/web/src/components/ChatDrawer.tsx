@@ -8,11 +8,25 @@ interface ChatMsg {
   content: string;
 }
 
+interface PendingAction {
+  id:      string;
+  type:    'create_ticket' | 'request_device';
+  details: Record<string, string>;
+}
+
 interface SendResponse {
-  message:    { id: string; role: string; content: string };
-  deflected:  boolean;
-  ticketId:   string | null;
-  kbArticles: { id: string; title: string }[];
+  message:       { id: string; role: string; content: string };
+  deflected:     boolean;
+  ticketId:      string | null;
+  kbArticles:    { id: string; title: string }[];
+  sources?:      { ref: string; id: string; title: string }[];
+  pendingAction?: PendingAction | null;
+}
+
+interface ResolveResponse {
+  message:         { id: string; role: string; content: string };
+  ticketId:        string | null;
+  deviceRequestId: string | null;
 }
 
 const WELCOME =
@@ -41,6 +55,8 @@ export default function ChatDrawer() {
   const [ticketId,    setTicketId]    = useState<string | null>(null);
   const [deflected,   setDeflected]   = useState(false);
   const [deflectAck,  setDeflectAck]  = useState<'yes' | 'no' | null>(null);
+  const [pending,     setPending]     = useState<PendingAction | null>(null);
+  const [resolving,   setResolving]   = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
@@ -84,6 +100,7 @@ export default function ChatDrawer() {
         void queryClient.invalidateQueries({ queryKey: ['my-tickets'] });
       }
       if (data.deflected) setDeflected(true);
+      setPending(data.pendingAction ?? null);
     } catch {
       setMessages(prev => [
         ...prev,
@@ -94,6 +111,35 @@ export default function ChatDrawer() {
       ]);
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  // Confirm or cancel what the assistant proposed. Nothing is created until the user confirms.
+  async function resolvePending(approve: boolean) {
+    if (!pending || !sessionId || resolving) return;
+    setResolving(true);
+    try {
+      const { data } = await api.post<ResolveResponse>(
+        `/chat/sessions/${sessionId}/actions/${pending.id}`,
+        { approve },
+      );
+      setMessages(prev => [...prev, { role: 'ASSISTANT', content: data.message.content }]);
+      if (data.ticketId) {
+        setTicketId(data.ticketId);
+        void queryClient.invalidateQueries({ queryKey: ['my-tickets'] });
+      }
+      if (data.deviceRequestId) {
+        void queryClient.invalidateQueries({ queryKey: ['my-device-requests'] });
+      }
+      setPending(null);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        { role: 'ASSISTANT', content: "Sorry, I couldn't complete that. Nothing was created. Please try again." },
+      ]);
+      setPending(null);
+    } finally {
+      setResolving(false);
     }
   }
 
@@ -245,6 +291,39 @@ export default function ChatDrawer() {
                   </div>
                 </>
               )}
+            </div>
+          )}
+
+          {/* Confirmation card: the assistant only proposes; the user decides */}
+          {pending && !isLoading && (
+            <div className="bg-[#f2f2f7] border border-hair rounded-xl p-3">
+              <p className="text-xs font-semibold text-ink mb-2">
+                {pending.type === 'create_ticket' ? 'Create this ticket?' : 'Submit this device request?'}
+              </p>
+              <dl className="text-xs text-ink-soft space-y-1 mb-3">
+                {Object.entries(pending.details).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="inline font-medium capitalize">{k.replace('_', ' ')}: </dt>
+                    <dd className="inline break-words">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={() => resolvePending(false)}
+                  disabled={resolving}
+                  className="px-3 py-1 text-xs rounded-lg border border-hair text-ink hover:bg-white font-medium disabled:opacity-40"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => resolvePending(true)}
+                  disabled={resolving}
+                  className="px-3 py-1 text-xs rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-medium disabled:opacity-40"
+                >
+                  {resolving ? 'Working…' : 'Confirm'}
+                </button>
+              </div>
             </div>
           )}
 

@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import axios, { AxiosInstance } from 'axios';
 import {
   AgentAssistRequest,
+  AgentStepRequest,
+  AgentStepResponse,
   AgentAssistResponse,
   AGENT_ASSIST_FALLBACK,
   CHAT_FALLBACK,
@@ -72,6 +74,15 @@ export class AiAdapterService {
    */
   async searchKb(query: string, k = 3): Promise<KBSearchResponse> {
     const { data } = await this.http.post<KBSearchResponse>('/kb/search', { query, k }, { timeout: 10_000 });
+    return data;
+  }
+
+  /**
+   * One reasoning step of the tool-calling agent. Throws when the AI service is down or has
+   * no LLM key, so the chat layer can fall back to the classic chat path.
+   */
+  async agentStep(req: AgentStepRequest): Promise<AgentStepResponse> {
+    const { data } = await this.http.post<AgentStepResponse>('/agent/step', req, { timeout: 45_000 });
     return data;
   }
 

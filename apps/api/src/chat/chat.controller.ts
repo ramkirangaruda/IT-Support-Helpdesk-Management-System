@@ -3,6 +3,7 @@ import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { ChatService } from './chat.service';
+import { ResolveActionDto } from './dto/resolve-action.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 
 @Controller('chat')
@@ -25,6 +26,18 @@ export class ChatController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.chatService.sendMessage(id, dto, user);
+  }
+
+  // POST /chat/sessions/:id/actions/:actionId — confirm (approve:true) or cancel a proposed
+  // ticket / device request. Only the session's owner can resolve it.
+  @Post('sessions/:id/actions/:actionId')
+  resolveAction(
+    @Param('id') id: string,
+    @Param('actionId') actionId: string,
+    @Body() dto: ResolveActionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.chatService.resolveAction(id, actionId, dto.approve, user);
   }
 
   // GET /chat/sessions/:id/messages — fetch full history (used to restore drawer)
