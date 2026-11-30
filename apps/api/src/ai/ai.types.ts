@@ -27,6 +27,14 @@ export interface KBRef {
   id: string;
   title: string;
   category: string;
+  score?: number | null;
+}
+
+/** A KB article actually cited in an answer ([KB1] → article). */
+export interface Source {
+  ref: string;
+  id: string;
+  title: string;
 }
 
 export interface ChatRequest {
@@ -40,6 +48,7 @@ export interface ChatResponse {
   ticket_draft: TicketDraft | null;
   deflected: boolean;
   kb_articles: KBRef[];
+  sources?: Source[];
 }
 
 export interface AgentAssistRequest {
@@ -52,6 +61,19 @@ export interface AgentAssistRequest {
 export interface AgentAssistResponse {
   result: string;
   kb_sources: KBRef[];
+}
+
+export interface KBSearchHit {
+  id: string;
+  title: string;
+  category: string;
+  score: number;
+  excerpt: string;
+}
+
+export interface KBSearchResponse {
+  results: KBSearchHit[];
+  min_relevance: number;
 }
 
 // Fallback responses returned when the AI service is unreachable

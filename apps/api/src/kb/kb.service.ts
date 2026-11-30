@@ -249,10 +249,14 @@ export class KbService {
     const existing = await this.prisma.kBArticle.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`KB article ${id} not found`);
 
-    return this.prisma.kBArticle.update({
+    const archived = await this.prisma.kBArticle.update({
       where: { id },
       data:  { status: KBArticleStatus.ARCHIVED },
     });
+
+    // Remove it from the AI vector store so the chatbot stops citing it
+    this.ai.syncKb().catch(() => undefined);
+    return archived;
   }
 
   // ── Feedback (helpful / not helpful) ─────────────────────────────────────

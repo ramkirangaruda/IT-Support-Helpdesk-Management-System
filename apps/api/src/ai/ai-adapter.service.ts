@@ -11,6 +11,7 @@ import {
   ChatResponse,
   ClassifyRequest,
   ClassifyResponse,
+  KBSearchResponse,
 } from './ai.types';
 
 @Injectable()
@@ -20,10 +21,18 @@ export class AiAdapterService {
 
   constructor(config: ConfigService) {
     const baseURL = config.get<string>('AI_SERVICE_URL', 'http://localhost:8001');
+    // Shared secret checked by the AI service on every internal endpoint.
+    const token = config.get<string>('AI_SERVICE_TOKEN', '');
+    if (!token) {
+      this.logger.warn('AI_SERVICE_TOKEN is not set — calls to the AI service are unauthenticated');
+    }
     this.http = axios.create({
       baseURL,
       timeout: 30_000,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'X-Internal-Token': token } : {}),
+      },
     });
   }
 
@@ -55,6 +64,15 @@ export class AiAdapterService {
       this.logger.warn(`AI agent-assist unavailable: ${(err as Error).message}`);
       return AGENT_ASSIST_FALLBACK;
     }
+  }
+
+  /**
+   * Relevance-filtered KB search. Throws when the AI service is unreachable so callers can
+   * tell "no relevant article" (empty results) apart from "search is down".
+   */
+  async searchKb(query: string, k = 3): Promise<KBSearchResponse> {
+    const { data } = await this.http.post<KBSearchResponse>('/kb/search', { query, k }, { timeout: 10_000 });
+    return data;
   }
 
   async isHealthy(): Promise<boolean> {
